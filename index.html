@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>muul.web</title>
+<style>
+:root{--bg:#f4f2ff;--card:#fff;--ink:#1d1640;--line:#d8d2f5;--a:#5b35d5;--b:#ff7a59;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#120e26;--card:#1d1838;--ink:#efecff;--line:#3a3266;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:720px;margin:auto;padding:12px}
+#banner{height:170px;border-radius:16px;background:linear-gradient(120deg,var(--a),var(--b)) center/cover}
+#foto{width:104px;height:104px;margin:-52px auto 0;border-radius:50%;border:5px solid var(--bg);background:var(--a) center/cover;color:#fff;display:grid;place-items:center;font-size:2.5rem}
+h1{text-align:center;margin:4px 0}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+nav{justify-content:center}
+a,button,input,select,textarea{font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 12px;background:var(--card);color:var(--ink);text-decoration:none}
+button{cursor:pointer}button.on,.go{background:var(--a);color:#fff;border-color:var(--a)}
+input:not([type=range]):not([type=color]),textarea,select{width:100%}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+video,canvas,img.hasil{max-width:100%;border-radius:10px;display:block;margin:8px 0}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.font{width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+label{display:block;margin-top:8px}pre{white-space:pre-wrap;font:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="banner"></div><div id="foto">M</div>
+<h1>muul.web</h1>
+<nav id="link"></nav>
+<nav id="menu"></nav>
+
+<section data-t="Kalkulator">
+  <input id="layar" aria-label="Hitungan" inputmode="decimal">
+  <div class="keys row" id="keys"></div>
+</section>
+
+<section data-t="TikTok">
+  <p>Unduh video TikTok tanpa watermark. Pakai untuk video milik sendiri atau yang sudah diizinkan.</p>
+  <input id="tturl" placeholder="Tempel link TikTok">
+  <p><button class="go" id="ttgo">Ambil video</button></p>
+  <div id="ttout" role="status"></div>
+</section>
+
+<section data-t="AI">
+  <p>Isi API key dari <a href="https://enter.pollinations.ai" target="_blank">enter.pollinations.ai</a>. Key hanya disimpan di browser ini.</p>
+  <input id="key" type="password" placeholder="API key">
+  <pre id="chat"></pre>
+  <textarea id="tanya" rows="3" placeholder="Tanya MuulAI..."></textarea>
+  <p><button class="go" id="kirim">Kirim</button></p>
+</section>
+
+<section data-t="Animasi AI">
+  <p>Tulis adegan, AI membuat gambarnya, lalu gambar digerakkan menjadi video 5 detik. Memakai API key dari menu AI.</p>
+  <input id="adegan" placeholder="Contoh: kucing astronot di bulan, gaya kartun">
+  <div class="row"><select id="gerak"><option value="zoom">Zoom masuk</option><option value="geser">Geser samping</option><option value="goyang">Melayang</option></select></div>
+  <button class="go" id="buat">Buat animasi</button>
+  <p id="astat" role="status"></p>
+  <canvas id="ac" width="720" height="720" hidden></canvas>
+</section>
+
+<section data-t="Edit Video">
+  <label>Pilih video <input type="file" id="file" accept="video/*"></label>
+  <video id="v" playsinline hidden></video>
+  <canvas id="c" width="720" height="1280" hidden></canvas>
+  <div class="row"><label>Mulai (detik)<input id="t1" type="number" value="0" min="0"></label><label>Selesai (detik)<input id="t2" type="number" value="10" min="1"></label></div>
+  <label>Filter<select id="fil"><option value="none">Asli</option><option value="grayscale(1)">Hitam putih</option><option value="sepia(.8)">Sepia</option><option value="saturate(1.8) contrast(1.1)">Cerah</option><option value="blur(3px)">Blur</option></select></label>
+  <label>Kecepatan<select id="spd"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></label>
+  <label>Teks<input id="teks"></label>
+  <label>Warna teks <input type="color" id="warna" value="#ffffff"></label>
+  <label>Animasi teks (keyframe)<select id="key2"><option value="diam">Diam</option><option value="naik">Naik dari bawah</option><option value="samping">Masuk dari kiri</option><option value="besar">Membesar</option></select></label>
+  <p><button class="go" id="ekspor">Putar dan ekspor</button></p>
+  <div id="eout" role="status"></div>
+</section>
+
+<section data-t="Font Keren">
+  <input id="fin" value="muul web" aria-label="Teks untuk diubah">
+  <p id="fstat" role="status">Ketuk hasil untuk menyalin.</p>
+  <div id="fonts"></div>
+</section>
+</div>
+
+<script>
+/* ===== UBAH DATA ANDA DI SINI ===== */
+const DATA={foto:"foto.jpg",banner:"banner.jpg",link:{
+ WhatsApp:"https://wa.me/6281234567890",
+ TikTok:"https://www.tiktok.com/@username",
+ Instagram:"https://www.instagram.com/username",
+ YouTube:"https://www.youtube.com/@username"}};
+/* ================================== */
+const $=id=>document.getElementById(id);
+const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e};
+
+for(const id of ["foto","banner"]){const i=new Image();i.onload=()=>{$(id).style.backgroundImage=`url("${DATA[id]}")`;if(id=="foto")$(id).textContent=""};i.src=DATA[id]}
+for(const n in DATA.link){const a=el("a",n);a.href=DATA.link[n];a.target="_blank";$("link").append(a)}
+
+const tabs=[...document.querySelectorAll("section")];
+function buka(s,b){tabs.forEach(x=>x.hidden=x!==s);[...$("menu").children].forEach(x=>x.classList.toggle("on",x===b))}
+tabs.forEach(s=>{const b=el("button",s.dataset.t,()=>buka(s,b));$("menu").append(b)});
+buka(tabs[0],$("menu").firstChild);
+
+/* Kalkulator */
+"C ( ) / 7 8 9 * 4 5 6 - 1 2 3 + 0 . % =".split(" ").forEach(k=>$("keys").append(el("button",k,()=>{
+ const l=$("layar");
+ if(k=="C")l.value="";else if(k=="=")hitung();else l.value+=k})));
+function hitung(){const l=$("layar"),x=l.value.replace(/%/g,"/100");
+ try{if(!/^[\d+\-*/(). ]+$/.test(x))throw 0;l.value=+Function("return "+x)().toFixed(10)}catch{l.value="Salah"}}
+$("layar").onkeydown=e=>{if(e.key=="Enter")hitung()};
+
+/* TikTok */
+$("ttgo").onclick=async()=>{const o=$("ttout");o.textContent="Mengambil...";
+ try{const j=await(await fetch("https://www.tikwm.com/api/?url="+encodeURIComponent($("tturl").value.trim()))).json();
+  if(!j.data?.play)throw 0;
+  const u=new URL(j.data.play,"https://www.tikwm.com").href;
+  const v=el("video","");v.src=u;v.controls=true;
+  const a=el("a","Buka / unduh video");a.href=u;a.target="_blank";a.rel="noreferrer";
+  o.replaceChildren(v,a);
+ }catch{o.textContent="Gagal. Periksa link, atau layanan pengunduh sedang tidak bisa dipakai."}};
+
+/* AI */
+try{$("key").value=localStorage.getItem("k")||""}catch{}
+$("key").onchange=()=>{try{localStorage.setItem("k",$("key").value.trim())}catch{}};
+async function api(path,opt={}){const k=$("key").value.trim();if(!k)throw new Error("Isi API key di menu AI dulu.");
+ const r=await fetch("https://gen.pollinations.ai"+path,{...opt,headers:{Authorization:"Bearer "+k,"Content-Type":"application/json"}});
+ if(!r.ok)throw new Error("Gagal ("+r.status+"). Periksa key dan saldo Pollen.");return r}
+const riwayat=[{role:"system",content:"Kamu MuulAI, asisten ramah di muul.web. Jawab dalam bahasa Indonesia."}];
+$("kirim").onclick=async()=>{const q=$("tanya").value.trim();if(!q)return;
+ $("kirim").disabled=true;riwayat.push({role:"user",content:q});$("chat").textContent+=`Anda: ${q}\n`;$("tanya").value="";
+ try{const j=await(await api("/v1/chat/completions",{method:"POST",body:JSON.stringify({model:"openai/gpt-5.4-nano",messages:riwayat})})).json();
+  const t=j.choices[0].message.content;riwayat.push({role:"assistant",content:t});$("chat").textContent+=`MuulAI: ${t}\n\n`;
+ }catch(e){riwayat.pop();$("chat").textContent+=e.message+"\n"}
+ $("kirim").disabled=false};
+
+/* Perekam kanvas */
+function rekam(stream,out,nama){const tipe=["video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+ const r=new MediaRecorder(stream,{mimeType:tipe}),isi=[];
+ r.ondataavailable=e=>isi.push(e.data);
+ r.onstop=()=>{const a=el("a","Unduh video");a.href=URL.createObjectURL(new Blob(isi,{type:tipe}));a.download=nama+"."+tipe.split("/")[1];out.replaceChildren(a)};
+ r.start();return r}
+
+/* Animasi AI */
+$("buat").onclick=async()=>{const s=$("astat"),p=$("adegan").value.trim();if(!p)return;
+ $("buat").disabled=true;s.textContent="Membuat gambar...";
+ try{const img=await createImageBitmap(await(await api("/image/"+encodeURIComponent(p))).blob());
+  const c=$("ac"),x=c.getContext("2d"),m=$("gerak").value;c.hidden=false;s.textContent="Merekam 5 detik...";
+  const r=rekam(c.captureStream(30),s,"animasi"),awal=performance.now();
+  (function gambar(){const t=Math.min((performance.now()-awal)/5000,1);
+   const z=m=="zoom"?1+.35*t:1.2,dx=m=="geser"?(t-.5)*120:0,dy=m=="goyang"?Math.sin(t*12)*30:0,w=720*z;
+   x.drawImage(img,(720-w)/2+dx,(720-w)/2+dy,w,w);
+   t<1?requestAnimationFrame(gambar):(r.stop(),$("buat").disabled=false)})();
+ }catch(e){s.textContent=e.message;$("buat").disabled=false}};
+
+/* Editor video */
+const v=$("v"),c=$("c"),x=c.getContext("2d");let audio;
+$("file").onchange=e=>{const f=e.target.files[0];if(f)v.src=URL.createObjectURL(f)};
+v.onloadedmetadata=()=>{c.width=v.videoWidth;c.height=v.videoHeight;c.hidden=false;$("t2").value=Math.floor(v.duration*10)/10;v.currentTime=.1};
+v.onseeked=()=>x.drawImage(v,0,0);
+$("ekspor").onclick=async()=>{const o=$("eout"),a=+$("t1").value,b=Math.min(+$("t2").value,v.duration);
+ if(!v.src||!(b>a)){o.textContent="Pilih video dan atur waktu mulai serta selesai.";return}
+ $("ekspor").disabled=true;
+ if(!audio){const ac=new AudioContext(),s=ac.createMediaElementSource(v),d=ac.createMediaStreamDestination();s.connect(d);s.connect(ac.destination);audio={ac,d}}
+ await audio.ac.resume();
+ await new Promise(ok=>{v.addEventListener("seeked",ok,{once:true});v.currentTime=a});
+ const stream=c.captureStream(30);audio.d.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ v.playbackRate=+$("spd").value;await v.play();
+ o.textContent="Merekam... jangan pindah tab.";const r=rekam(stream,o,"editan");
+ (function gambar(){
+  const p=Math.min((v.currentTime-a)/1,1),m=$("key2").value,W=c.width,H=c.height;
+  x.filter=$("fil").value;x.drawImage(v,0,0);x.filter="none";
+  let tx=W/2,ty=H*.85,ukuran=W/12;
+  if(m=="naik")ty+=(1-p)*H*.2;if(m=="samping")tx=-W/2+p*W;if(m=="besar")ukuran*=.2+.8*p;
+  x.font=`bold ${ukuran}px sans-serif`;x.textAlign="center";x.lineWidth=ukuran/8;x.strokeStyle="#000";x.fillStyle=$("warna").value;
+  x.strokeText($("teks").value,tx,ty,W*.9);x.fillText($("teks").value,tx,ty,W*.9);
+  if(v.currentTime<b&&!v.ended)requestAnimationFrame(gambar);else{v.pause();r.stop();$("ekspor").disabled=false}})()};
+
+/* Font keren */
+const huruf=(besar,kecil)=>t=>[...t].map(h=>{const n=h.charCodeAt(0);
+ if(n>=65&&n<=90)return String.fromCodePoint(besar+n-65);
+ if(n>=97&&n<=122)return String.fromCodePoint(kecil+n-97);return h}).join("");
+const gaya=[huruf(0x1D400,0x1D41A),huruf(0x1D468,0x1D482),huruf(0x1D4D0,0x1D4EA),huruf(0x1D56C,0x1D586),huruf(0x1D5D4,0x1D5EE),huruf(0x1D63C,0x1D656),huruf(0x1D670,0x1D68A),huruf(0xFF21,0xFF41),huruf(0x24B6,0x24D0),huruf(0x1F130,0x1F130),huruf(0x1F170,0x1F170),
+ t=>[...t].join("\u0336")+"\u0336",t=>[...t].join("\u0332")+"\u0332",t=>`꧁༒ ${t} ༒꧂`,t=>`★彡 ${t} 彡★`];
+function font(){$("fonts").replaceChildren(...gaya.map(g=>{const b=el("button",g($("fin").value),async()=>{
+ try{await navigator.clipboard.writeText(b.textContent);$("fstat").textContent="Tersalin: "+b.textContent}catch{$("fstat").textContent="Tekan lama teksnya untuk menyalin."}});b.className="font";return b}))}
+$("fin").oninput=font;font();
+</script>
+</body>
+</html>
